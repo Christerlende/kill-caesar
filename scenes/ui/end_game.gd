@@ -25,8 +25,11 @@ func _ready() -> void:
 	# Build UI from scratch (ignore scene nodes)
 	_clear_children()
 
-	var bg = ColorRect.new()
-	bg.color = Color(0.08, 0.04, 0.02, 1)
+	theme = preload("res://scenes/ui/themes/main_theme.tres")
+	var bg = TextureRect.new()
+	bg.texture = preload("res://assets/ui/board/marble.png")
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
@@ -38,7 +41,9 @@ func _ready() -> void:
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	vbox.add_theme_constant_override("separation", 20)
 	vbox.custom_minimum_size = Vector2(700, 0)
-	center.add_child(vbox)
+	var plaque = PanelContainer.new()
+	center.add_child(plaque)
+	plaque.add_child(vbox)
 
 	# Winner title
 	_winner_label = Label.new()

@@ -1,5 +1,6 @@
 extends PanelContainer
 
+const BoardArt = preload("res://scripts/ui/board_art.gd")
 # Roman-themed policy discard panel.
 # Shows 3 scroll-style policy cards. Consul discards one, then co-consul discards one.
 
@@ -223,6 +224,16 @@ func _rebuild_cards(state, stage: String, active_ids: Array) -> void:
 	var show_face_down_row = mode in ["observer", "co_wait_consul", "consul_wait_co"]
 
 	if show_face_down_row:
+		if not game_manager.is_online_game():
+			var actor: int = state.current_consul_index if stage == "consul" else state.current_co_consul_index
+			var office := "Consul" if stage == "consul" else "Co-Consul"
+			_stage_label.text = "Pass the device to %s %s." % [office, game_manager.get_player_name(actor)]
+			var reveal := Button.new()
+			reveal.text = "Show my policies"
+			reveal.pressed.connect(func(): game_manager.hotseat_viewer_seat = actor)
+			_cards_row.add_child(reveal)
+			_confirm_section.visible = false
+			return
 		for policy_id in all_drawn_ids:
 			var card = _build_face_down_card()
 			_cards_row.add_child(card)
@@ -258,30 +269,10 @@ func _build_policy_card(policy, is_greyed: bool, is_clickable: bool) -> PanelCon
 	var card = PanelContainer.new()
 	card.custom_minimum_size = Vector2(220, 280)
 
-	# Scroll/parchment style
-	var card_style = StyleBoxFlat.new()
+	var paper := BoardArt.parchment(14)
 	if is_greyed:
-		card_style.bg_color = COLOR_GREYED
-		card_style.border_color = COLOR_GREYED_BORDER
-	else:
-		card_style.bg_color = COLOR_PARCHMENT
-		card_style.border_color = COLOR_PARCHMENT_EDGE
-	card_style.border_width_left = 3
-	card_style.border_width_top = 3
-	card_style.border_width_right = 3
-	card_style.border_width_bottom = 3
-	card_style.corner_radius_top_left = 4
-	card_style.corner_radius_top_right = 4
-	card_style.corner_radius_bottom_left = 4
-	card_style.corner_radius_bottom_right = 4
-	card_style.content_margin_left = 12.0
-	card_style.content_margin_right = 12.0
-	card_style.content_margin_top = 10.0
-	card_style.content_margin_bottom = 10.0
-	# Scroll roll shadow effect via expanded margins
-	card_style.shadow_color = Color(0.15, 0.1, 0.05, 0.4)
-	card_style.shadow_size = 6
-	card.add_theme_stylebox_override("panel", card_style)
+		paper.modulate_color = Color("aaa49e")
+	card.add_theme_stylebox_override("panel", paper)
 
 	var col = VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL

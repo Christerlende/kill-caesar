@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://cxmpnh8qjkv2d" path="res://scenes/ui/main_menu.gd" id="1"]
 [ext_resource type="Theme" uid="uid://b3kgh7pnmq4rs" path="res://scenes/ui/themes/main_theme.tres" id="2"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/board/marble.png" id="board"]
+
 [node name="MainMenu" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -11,20 +13,15 @@ anchor_bottom = 1.0
 script = ExtResource("1")
 theme = ExtResource("2")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.08, 0.04, 0.04, 1)
-
-[node name="BackdropGlow" type="ColorRect" parent="."]
-layout_mode = 1
-offset_left = 164.0
-offset_top = 71.0
-offset_right = 1080.0
-offset_bottom = 346.0
-color = Color(0.35, 0.16, 0.08, 0.2)
+texture = ExtResource("board")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -49,22 +46,21 @@ theme_override_constants/separation = 18
 
 [node name="TitleLabel" type="Label" parent="CenterContainer/MainPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
-text = "Kill Caesar"
+text = "KILL CAESAR"
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 64
 theme_override_colors/font_color = Color(0.9, 0.75, 0.3, 1)
 
 [node name="SubtitleLabel" type="Label" parent="CenterContainer/MainPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
-text = "6-player political prototype"
+text = "S E N A T U S   /   P O P U L U S   /   R O M A N U S"
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.89, 0.83, 0.72, 1)
 
 [node name="BodyLabel" type="Label" parent="CenterContainer/MainPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
-text = "Compete for influence through elections, policy enactment,
-and hidden spending. Play online or pass-and-play."
+text = "Six senators. Two factions. One Caesar."
 horizontal_alignment = 1
 autowrap_mode = 3
 theme_override_colors/font_color = Color(0.83, 0.77, 0.67, 1)
@@ -95,7 +91,7 @@ text = "Quit"
 
 [node name="PrototypeLabel" type="Label" parent="CenterContainer/MainPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
-text = "Prototype build"
+text = "Rome awaits your vote."
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.66, 0.58, 0.5, 1)

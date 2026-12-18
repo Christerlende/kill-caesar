@@ -13,14 +13,19 @@
 [ext_resource type="Script" path="res://scripts/ui/award_panel.gd" id="11"]
 [ext_resource type="Script" path="res://scripts/ui/round_phase_strip.gd" id="12"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/board/marble.png" id="board"]
+
 [node name="Game" type="Node" unique_id=1989461786]
 script = ExtResource("1")
 
-[node name="Background" type="ColorRect" parent="." unique_id=10821672]
+[node name="Background" type="TextureRect" parent="." unique_id=10821672]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.08, 0.04, 0.02, 1)
+texture = ExtResource("board")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
 
 [node name="GameUI" type="Control" parent="." unique_id=899178963]
 layout_mode = 3
@@ -32,6 +37,7 @@ grow_vertical = 2
 script = ExtResource("2")
 
 [node name="TopHudPanel" type="PanelContainer" parent="GameUI" unique_id=997225537]
+theme_type_variation = &"BoardPlaque"
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -88,13 +94,14 @@ text = "Patrician Influence"
 horizontal_alignment = 1
 
 [node name="PatricianBarValueRow" type="HBoxContainer" parent="GameUI/TopHudPanel/HudMargin/HudVBox/InfluenceBarsRow/PatricianBarBox"]
+alignment = 1
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="PatricianInfluenceBar" type="HBoxContainer" parent="GameUI/TopHudPanel/HudMargin/HudVBox/InfluenceBarsRow/PatricianBarBox/PatricianBarValueRow" unique_id=1836138471]
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_horizontal = 4
 theme_override_constants/separation = 2
 
 [node name="PatricianInfluenceValue" type="Label" parent="GameUI/TopHudPanel/HudMargin/HudVBox/InfluenceBarsRow/PatricianBarBox/PatricianBarValueRow"]
@@ -113,13 +120,14 @@ text = "Plebeian Influence"
 horizontal_alignment = 1
 
 [node name="PlebeianBarValueRow" type="HBoxContainer" parent="GameUI/TopHudPanel/HudMargin/HudVBox/InfluenceBarsRow/PlebeianBarBox"]
+alignment = 1
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="PlebeianInfluenceBar" type="HBoxContainer" parent="GameUI/TopHudPanel/HudMargin/HudVBox/InfluenceBarsRow/PlebeianBarBox/PlebeianBarValueRow" unique_id=235175856]
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_horizontal = 4
 theme_override_constants/separation = 2
 
 [node name="PlebeianInfluenceValue" type="Label" parent="GameUI/TopHudPanel/HudMargin/HudVBox/InfluenceBarsRow/PlebeianBarBox/PlebeianBarValueRow"]
@@ -223,6 +231,7 @@ layout_mode = 2
 text = "Next step"
 
 [node name="InfoPanel" type="PanelContainer" parent="GameUI" unique_id=1108734702]
+theme_type_variation = &"BoardPlaque"
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0

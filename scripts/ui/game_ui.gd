@@ -59,10 +59,15 @@ var _influence_tooltip_panel: PanelContainer
 var _influence_tooltip_label: Label
 var _hovered_influence_marker: Control = null
 
-const ACTION_PANEL_OFFSET_LEFT: float = 375.0
-const ACTION_PANEL_OFFSET_TOP: float = 250.0
-const ACTION_PANEL_OFFSET_RIGHT: float = -18.0
-const ACTION_PANEL_OFFSET_BOTTOM: float = -14.0
+const SIDE_SPACE := 340.0
+const ACTION_PANEL_OFFSET_TOP := 262.0
+const ACTION_PANEL_OFFSET_BOTTOM := -76.0
+const SenatorCard = preload("res://scripts/ui/senator_card.gd")
+var _cards: Array[SenatorCard] = []
+var _private_button := Button.new()
+var _board_key := ""
+var _private_viewer := -1
+var _shade := ColorRect.new()
 const INFLUENCE_SEGMENT_HEIGHT: float = 24.0
 const INFLUENCE_MILESTONES: Array = [2, 4, 6]
 const INFLUENCE_MARKER_HOVER_PAD: float = 8.0
@@ -220,6 +225,7 @@ func _ready():
 	_apply_influence_bar_styles()
 	_build_chaos_counter_hud()
 	_build_influence_tooltip_popup()
+	_build_senate()
 
 func _apply_influence_bar_styles() -> void:
 	if not patrician_influence_bar or not plebeian_influence_bar:
@@ -238,8 +244,9 @@ func _ensure_influence_segments(bar: HBoxContainer, segment_count: int, is_patri
 		child.queue_free()
 	for i in range(segment_count):
 		var segment = PanelContainer.new()
-		segment.custom_minimum_size = Vector2(0, INFLUENCE_SEGMENT_HEIGHT)
-		segment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		segment.custom_minimum_size = Vector2(INFLUENCE_SEGMENT_HEIGHT, INFLUENCE_SEGMENT_HEIGHT)
+		segment.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		segment.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		segment.set_meta("influence_segment_index", i)
 		bar.add_child(segment)
 		var threshold = i + 1
@@ -269,15 +276,11 @@ func _update_influence_segments(bar: HBoxContainer, value: int, segment_count: i
 			var i = int(child.get_meta("influence_segment_index"))
 			var st = StyleBoxFlat.new()
 			st.bg_color = fill_color if i < value else Color(0.12, 0.08, 0.06, 0.95)
-			st.border_width_left = 1
-			st.border_width_top = 1
-			st.border_width_right = 1
-			st.border_width_bottom = 1
-			st.border_color = Color(0.7, 0.55, 0.2, 0.78)
-			st.corner_radius_top_left = 3
-			st.corner_radius_top_right = 3
-			st.corner_radius_bottom_left = 3
-			st.corner_radius_bottom_right = 3
+			st.set_border_width_all(2)
+			st.border_color = Color("dcb169")
+			st.set_corner_radius_all(12)
+			st.shadow_size = 3
+			st.shadow_offset = Vector2(0, 2)
 			child.add_theme_stylebox_override("panel", st)
 		elif child.has_meta("influence_milestone_threshold"):
 			var threshold = int(child.get_meta("influence_milestone_threshold"))
@@ -442,7 +445,7 @@ func _build_chaos_counter_hud() -> void:
 
 	var block = VBoxContainer.new()
 	block.size_flags_horizontal = Control.SIZE_SHRINK_END
-	block.custom_minimum_size = Vector2(280, 0)
+	block.custom_minimum_size = Vector2(150, 0)
 	block.add_theme_constant_override("separation", 4)
 	_chaos_hud_row.add_child(block)
 
@@ -518,6 +521,8 @@ func _process(_delta):
 	var state = game_manager.state
 	if not state:
 		return
+	if state.players.size() == 6:
+		_refresh_senate(state)
 	if state.game_phase == "game_over" and GM.last_winner_text == ROME_COLLAPSE_WINNER:
 		if not _collapse_endgame_started:
 			_collapse_endgame_started = true
@@ -541,7 +546,7 @@ func _process(_delta):
 	if round_label:
 		round_label.text = "Round: %d" % state.round_number
 	if influence_label:
-		influence_label.text = "Patrician Influence: %d | Plebeian Influence: %d" % [state.influence_patrician, state.influence_plebian]
+		influence_label.text = state.game_phase.replace("_", " ").to_upper()
 	if patrician_influence_bar and plebeian_influence_bar:
 		var influence_target = max(1, game_manager.influence_to_win)
 		_update_influence_segments(
@@ -563,13 +568,6 @@ func _process(_delta):
 		if plebeian_influence_value_label:
 			plebeian_influence_value_label.text = "%d/%d" % [state.influence_plebian, influence_target]
 		_update_influence_tooltip_hover()
-	if consul_label:
-		var consul = state.players[state.current_consul_index]
-		var co_consul_text = "Not chosen yet"
-		if state.current_co_consul_index >= 0:
-			var co_consul = state.players[state.current_co_consul_index]
-			co_consul_text = _player_name(co_consul.player_id)
-		consul_label.text = "Consul: %s | Co-Consul: %s" % [_player_name(consul.player_id), co_consul_text]
 	if player_purses_label:
 		player_purses_label.text = _build_player_purses_text(state)
 	if gold_gain_label and state.players.size() > 0:
@@ -704,9 +702,9 @@ func _apply_action_panel_frame(panel: Control) -> void:
 	panel.anchor_top = 0.0
 	panel.anchor_right = 1.0
 	panel.anchor_bottom = 1.0
-	panel.offset_left = ACTION_PANEL_OFFSET_LEFT
+	panel.offset_left = SIDE_SPACE
 	panel.offset_top = ACTION_PANEL_OFFSET_TOP
-	panel.offset_right = ACTION_PANEL_OFFSET_RIGHT
+	panel.offset_right = -SIDE_SPACE
 	panel.offset_bottom = ACTION_PANEL_OFFSET_BOTTOM
 	panel.custom_minimum_size = Vector2.ZERO
 
@@ -1199,3 +1197,93 @@ func _on_spending_pay_pressed() -> void:
 	else:
 		game_manager.set_spending_allocation(_spend_selected_option, _spend_amount_draft)
 	_spending_ui_key = ""
+
+func _build_senate() -> void:
+	$TopHudPanel.offset_left = SIDE_SPACE
+	$TopHudPanel.offset_right = -SIDE_SPACE
+	consul_label.text = "KILL CAESAR"
+	consul_label.add_theme_font_size_override("font_size", 34)
+	consul_label.add_theme_color_override("font_color", Color("ffda89"))
+	consul_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	round_label.add_theme_font_size_override("font_size", 22)
+	influence_label.visible = true
+	influence_label.clip_text = true
+	influence_label.add_theme_font_size_override("font_size", 16)
+	var board_theme := preload("res://scenes/ui/themes/roman_theme.tres")
+	for side in range(2):
+		var stack := VBoxContainer.new()
+		stack.theme = board_theme
+		add_child(stack)
+		stack.set_anchors_and_offsets_preset(PRESET_LEFT_WIDE if side == 0 else PRESET_RIGHT_WIDE)
+		stack.offset_top = 180
+		stack.offset_bottom = -20
+		stack.offset_left = 24 if side == 0 else -SIDE_SPACE + 20
+		stack.offset_right = SIDE_SPACE - 20 if side == 0 else -24
+		stack.add_theme_constant_override("separation", 14)
+		for row in range(3):
+			var seat := side * 3 + row
+			var card := SenatorCard.new(seat)
+			card.pressed.connect(election_panel.nominate_from_board.bind(seat))
+			stack.add_child(card)
+			_cards.append(card)
+	_shade.color = Color(0, 0, 0, 0.58)
+	add_child(_shade)
+	_shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	move_child(info_panel, -1)
+	info_panel.hide()
+	info_panel.z_index = 3
+	info_panel.anchor_left = 0.5
+	info_panel.anchor_right = 0.5
+	info_panel.offset_left = -220
+	info_panel.offset_right = 220
+	info_panel.offset_top = 80
+	info_panel.offset_bottom = -80
+	_private_button.theme = board_theme
+	_private_button.toggle_mode = true
+	_private_button.clip_text = true
+	add_child(_private_button)
+	_private_button.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
+	_private_button.offset_left = -175
+	_private_button.offset_right = 175
+	_private_button.offset_top = -64
+	_private_button.offset_bottom = -12
+	_private_button.toggled.connect(_toggle_private)
+	_toggle_private(false)
+
+func _toggle_private(open: bool) -> void:
+	_shade.visible = open
+	info_panel.visible = open
+	if open:
+		_private_button.text = "Close dossier"
+	elif _private_viewer >= 0:
+		_private_button.text = "%s  /  Role, gold & tokens" % _player_name(_private_viewer)
+	else:
+		_private_button.text = "Senate rules & information"
+
+func _refresh_senate(state) -> void:
+	var viewer := _sidebar_policy_viewer_index(state)
+	if viewer != _private_viewer or state.game_phase != _prev_game_phase_for_election_reset:
+		_private_button.button_pressed = false
+		_private_viewer = viewer
+		_toggle_private(false)
+	var key := str([state.game_phase, state.current_consul_index, state.current_co_consul_index,
+		state.election_nominee_index, state.ineligible_co_consul_indices, viewer, info_panel.visible])
+	for player in state.players:
+		key += str([player.display_name, player.is_dead, player.is_ai])
+	if key == _board_key:
+		return
+	_board_key = key
+	var candidates: Array = []
+	if state.game_phase == "election" and not info_panel.visible and election_panel.can_nominate(state):
+		candidates = game_manager.get_nominee_candidates()
+	for seat in range(_cards.size()):
+		var status := ""
+		if state.players[seat].is_dead:
+			status = "DECEASED"
+		elif seat == state.current_consul_index:
+			status = "CONSUL"
+		elif seat == state.current_co_consul_index:
+			status = "CO-CONSUL"
+		elif state.game_phase == "election" and seat == state.election_nominee_index:
+			status = "NOMINEE"
+		_cards[seat].refresh(_player_name(seat), status, candidates.has(seat), state.players[seat].is_dead)

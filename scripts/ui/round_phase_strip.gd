@@ -3,8 +3,8 @@ extends HBoxContainer
 
 const COLOR_GOLD := Color(0.95, 0.82, 0.25, 1)
 const COLOR_CREAM := Color(0.95, 0.92, 0.85, 1)
-const COLOR_DIM := Color(0.6, 0.55, 0.45, 0.75)
-const COLOR_MUTED := Color(0.45, 0.42, 0.38, 0.55)
+const COLOR_DIM := Color("dec79e")
+const COLOR_MUTED := Color("d6bf9c")
 const COLOR_DONE_BG := Color(0.12, 0.1, 0.08, 0.82)
 const COLOR_DONE_BORDER := Color(0.35, 0.32, 0.26, 0.5)
 const COLOR_ACTIVE_BG := Color(0.14, 0.11, 0.08, 0.92)
@@ -58,7 +58,8 @@ func _ready() -> void:
 		col.add_child(panel)
 		var ctx := Label.new()
 		ctx.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		ctx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ctx.clip_text = true
+		ctx.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		ctx.add_theme_font_size_override("font_size", 11)
 		ctx.add_theme_color_override("font_color", COLOR_CONTEXT)
 		ctx.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -139,6 +140,7 @@ func sync(state, game_manager, rome_collapse: bool = false, context_line: String
 		var ctx_lbl: Label = _context_labels[i]
 		if is_current and trimmed_ctx != "":
 			ctx_lbl.text = trimmed_ctx
+			ctx_lbl.tooltip_text = trimmed_ctx
 			ctx_lbl.visible = true
 			if rome_collapse:
 				ctx_lbl.add_theme_color_override("font_color", COLOR_CONTEXT_MUTED)
@@ -148,6 +150,6 @@ func sync(state, game_manager, rome_collapse: bool = false, context_line: String
 			ctx_lbl.text = ""
 			ctx_lbl.visible = false
 	if rome_collapse:
-		modulate = Color(0.62, 0.6, 0.58, 1)
+		modulate = Color(0.91, 0.89, 0.86, 1)
 	else:
 		modulate = Color.WHITE

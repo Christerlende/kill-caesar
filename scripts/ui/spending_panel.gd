@@ -1,5 +1,6 @@
 extends PanelContainer
 
+const BoardArt = preload("res://scripts/ui/board_art.gd")
 const Role = preload("res://scripts/data/role.gd").Role
 const _DiagonalStamp = preload("res://scripts/ui/diagonal_stamp.gd")
 
@@ -198,7 +199,15 @@ func _rebuild_ui(state) -> void:
 
 	match state.spending_stage:
 		"input":
-			if vseat < 0 or vseat >= state.players.size():
+			if not game_manager.is_online_game() and vseat < 0:
+				var next_seat: int = state.spending_confirmed_players.find(false)
+				if next_seat >= 0:
+					var handoff := Button.new()
+					handoff.text = "Pass to %s  /  Start private vote" % game_manager.get_player_name(next_seat)
+					handoff.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+					handoff.pressed.connect(func(): game_manager.hotseat_viewer_seat = next_seat)
+					_controls_box.add_child(handoff)
+			elif vseat < 0 or vseat >= state.players.size():
 				var claim = Label.new()
 				claim.text = "Claim your seat (Who holds the device?) on the election panel to cast tribute."
 				claim.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -292,7 +301,10 @@ func _build_option_card(
 	style.content_margin_right = 12.0
 	style.content_margin_top = 10.0
 	style.content_margin_bottom = 10.0
-	card.add_theme_stylebox_override("panel", style)
+	if state.spending_stage == "input":
+		card.add_theme_stylebox_override("panel", BoardArt.parchment(16))
+	else:
+		card.add_theme_stylebox_override("panel", style)
 
 	var box = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
@@ -372,7 +384,7 @@ func _build_input_controls(_state) -> void:
 	_controls_box.add_child(title)
 
 	var spend_label = Label.new()
-	spend_label.text = "Spend gold: %d" % _draft_amount
+	spend_label.text = "Spend gold: %d / %d" % [_draft_amount, game_manager.get_current_spending_player_money()]
 	spend_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	spend_label.add_theme_color_override("font_color", COLOR_CREAM)
 	spend_label.add_theme_font_size_override("font_size", 18)
@@ -416,6 +428,8 @@ func _build_resolved_controls(state) -> void:
 
 	var hint = Label.new()
 	hint.text = "When every living senator is ready — or time runs out — the chamber advances."
+	if not game_manager.is_online_game():
+		hint.text = "Continue to see the result."
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 16)
@@ -447,7 +461,8 @@ func _on_pay_pressed() -> void:
 	if game_manager.is_online_game():
 		game_manager.rpc_set_spending.rpc_id(1, _draft_option, _draft_amount)
 	else:
-		game_manager.set_spending_allocation(_draft_option, _draft_amount)
+		if game_manager.set_spending_allocation(_draft_option, _draft_amount):
+			reset_panel()
 	_last_ui_key = ""
 
 func _on_pass_pressed() -> void:

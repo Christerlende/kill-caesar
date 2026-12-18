@@ -73,7 +73,7 @@ func _process(_delta: float) -> void:
 		_ready_label.text = "%d / %d ready" % [ready_n, total]
 	else:
 		_button.disabled = false
-		_button.text = "Continue (%d)" % maxi(0, secs_left)
+		_button.text = "Continue (%d)" % maxi(0, secs_left) if game_manager.is_online_game() else "Continue"
 		_ready_label.visible = false
 
 func _apply_continue_button_style(btn: Button) -> void:

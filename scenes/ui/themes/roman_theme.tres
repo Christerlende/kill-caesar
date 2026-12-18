@@ -1,5 +1,17 @@
 [gd_resource type="Theme" format=3 uid="uid://5rx6ouhk7la3"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/board/leather.png" id="leather"]
+
+[sub_resource type="SystemFont" id="Serif"]
+font_names = PackedStringArray("Georgia", "Cambria", "Liberation Serif", "DejaVu Serif")
+
+[sub_resource type="StyleBoxTexture" id="Leather"]
+texture = ExtResource("leather")
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_disabled"]
 content_margin_left = 16.0
 content_margin_top = 8.0
@@ -74,7 +86,7 @@ content_margin_left = 24.0
 content_margin_top = 20.0
 content_margin_right = 24.0
 content_margin_bottom = 20.0
-bg_color = Color(0.12, 0.06, 0.04, 0.94)
+bg_color = Color(0.018, 0.065, 0.055, 0.87)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
@@ -86,6 +98,8 @@ corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
 [resource]
+default_font = SubResource("Serif")
+Button/font_sizes/font_size = 18
 default_font_size = 18
 Button/colors/font_color = Color(0.95, 0.88, 0.65, 1)
 Button/colors/font_disabled_color = Color(0.5, 0.4, 0.3, 0.6)
@@ -108,3 +122,5 @@ CheckBox/styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
 HSeparator/styles/separator = SubResource("StyleBoxFlat_separator")
 Label/colors/font_color = Color(0.95, 0.92, 0.85, 1)
 PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel_bg")
+BoardPlaque/base_type = &"PanelContainer"
+BoardPlaque/styles/panel = SubResource("Leather")

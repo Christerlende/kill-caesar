@@ -1,14 +1,16 @@
 extends PanelContainer
 
+const BoardArt = preload("res://scripts/ui/board_art.gd")
 const Role = preload("res://scripts/data/role.gd").Role
 
-const COLOR_GOLD = Color(0.95, 0.82, 0.25, 1)
-const COLOR_CREAM = Color(0.95, 0.92, 0.85, 1)
+const COLOR_GOLD = Color("782519")
+const COLOR_CREAM = Color("392719")
 const COLOR_DIM = Color(0.6, 0.55, 0.45, 0.7)
 const AUTO_ADVANCE_DELAY: float = 2.0
 
 var game_manager = null
 
+var _portrait := BoardArt.bust(164)
 var _round_label: Label
 var _flavor_label: Label
 var _consul_label: Label
@@ -39,9 +41,7 @@ const FLAVOR_TEXTS: Array = [
 func _ready() -> void:
 	clip_contents = true
 
-	var style = StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.04, 0.02, 0.97)
-	add_theme_stylebox_override("panel", style)
+	add_theme_stylebox_override("panel", BoardArt.parchment(30))
 
 	var center = CenterContainer.new()
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -58,6 +58,7 @@ func _ready() -> void:
 	_round_label.add_theme_font_size_override("font_size", 48)
 	_round_label.add_theme_color_override("font_color", COLOR_GOLD)
 	vbox.add_child(_round_label)
+	vbox.add_child(_portrait)
 
 	_flavor_label = Label.new()
 	_flavor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -88,6 +89,7 @@ func show_round(round_number: int, consul_name: String) -> void:
 		_last_flavor_index = idx
 		_flavor_label.text = FLAVOR_TEXTS[idx]
 
+	_portrait.texture = BoardArt.portrait(game_manager.state.current_consul_index)
 	_consul_label.text = consul_name
 
 	# Start all invisible then fade in

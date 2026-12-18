@@ -5,7 +5,7 @@ const GameManager = preload("res://scripts/game/game_manager.gd")
 
 const COLOR_GOLD = Color(0.95, 0.82, 0.25, 1)
 const COLOR_CREAM = Color(0.95, 0.92, 0.85, 1)
-const COLOR_DIM = Color(0.6, 0.55, 0.45, 0.7)
+const COLOR_DIM = Color("dec79e")
 const COLOR_DARK_BG = Color(0.08, 0.04, 0.03, 0.85)
 const COLOR_SCROLL_BG = Color(0.18, 0.12, 0.07, 0.95)
 const COLOR_SCROLL_BORDER = Color(0.6, 0.48, 0.2, 0.7)
@@ -45,8 +45,12 @@ func _ready() -> void:
 	var root = VBoxContainer.new()
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_theme_constant_override("separation", 14)
-	margin.add_child(root)
+	root.add_theme_constant_override("separation", 9)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	margin.add_child(scroll)
+	scroll.add_child(root)
 
 	# --- Secret Role Title ---
 	_role_title_label = Label.new()

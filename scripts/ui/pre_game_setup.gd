@@ -1,5 +1,6 @@
 extends Control
 
+const BoardArt = preload("res://scripts/ui/board_art.gd")
 const GameManager = preload("res://scripts/game/game_manager.gd")
 const Role = preload("res://scripts/data/role.gd").Role
 
@@ -42,6 +43,7 @@ const READY_TEXT_VARIANTS: Array = [
 @onready var reveal_detail_label: Label = $CenterContainer/RevealPanel/Margin/VBox/RevealDetailLabel
 @onready var reveal_ready_button: Button = $CenterContainer/RevealPanel/Margin/VBox/RevealReadyButton
 
+var _portrait := BoardArt.bust(136)
 var _current_player_index: int = 0
 var _player_names: Array = []
 var _assigned_roles: Array = []
@@ -51,6 +53,9 @@ var _role_shown: bool = false
 var _details_shown: bool = false
 
 func _ready() -> void:
+	var column := name_title_label.get_parent()
+	column.add_child(_portrait)
+	column.move_child(_portrait, 0)
 	randomize()
 	_prepare_match_roles()
 	_prepare_name_slots()
@@ -109,6 +114,7 @@ func _prepare_name_slots() -> void:
 		_player_names.append("Player %d" % (i + 1))
 
 func _show_name_panel() -> void:
+	_portrait.texture = BoardArt.portrait(_current_player_index)
 	name_panel.visible = true
 	reveal_panel.visible = false
 	reveal_ready_button.disabled = true

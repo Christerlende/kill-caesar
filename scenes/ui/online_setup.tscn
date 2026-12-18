@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/network/online_setup.gd" id="1"]
 [ext_resource type="Theme" uid="uid://b3kgh7pnmq4rs" path="res://scenes/ui/themes/main_theme.tres" id="2"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/board/marble.png" id="board"]
+
 [node name="OnlineSetup" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -11,13 +13,16 @@ anchor_bottom = 1.0
 script = ExtResource("1")
 theme = ExtResource("2")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.08, 0.04, 0.04, 1)
+texture = ExtResource("board")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1

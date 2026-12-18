@@ -74,8 +74,11 @@ func _load_game_data() -> void:
 		_player_name = "Player %d" % (_my_seat + 1)
 
 func _build_ui() -> void:
-	var bg = ColorRect.new()
-	bg.color = Color(0.08, 0.04, 0.02, 1)
+	theme = preload("res://scenes/ui/themes/main_theme.tres")
+	var bg = TextureRect.new()
+	bg.texture = preload("res://assets/ui/board/marble.png")
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -87,22 +90,6 @@ func _build_ui() -> void:
 
 	var panel = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(700, 0)
-	var panel_style = StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.10, 0.06, 0.04, 0.95)
-	panel_style.border_width_left = 2
-	panel_style.border_width_top = 2
-	panel_style.border_width_right = 2
-	panel_style.border_width_bottom = 2
-	panel_style.border_color = Color(0.7, 0.55, 0.2, 0.7)
-	panel_style.corner_radius_top_left = 8
-	panel_style.corner_radius_top_right = 8
-	panel_style.corner_radius_bottom_left = 8
-	panel_style.corner_radius_bottom_right = 8
-	panel_style.content_margin_left = 40.0
-	panel_style.content_margin_right = 40.0
-	panel_style.content_margin_top = 36.0
-	panel_style.content_margin_bottom = 36.0
-	panel.add_theme_stylebox_override("panel", panel_style)
 	center.add_child(panel)
 
 	var vbox = VBoxContainer.new()

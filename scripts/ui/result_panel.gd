@@ -6,7 +6,7 @@ const SyncedContinueBar = preload("res://scripts/ui/synced_continue_bar.gd")
 
 const COLOR_GOLD = Color(0.95, 0.82, 0.25, 1)
 const COLOR_CREAM = Color(0.95, 0.92, 0.85, 1)
-const COLOR_DIM = Color(0.6, 0.55, 0.45, 0.7)
+const COLOR_DIM = Color("dec79e")
 const COLOR_RED_FACTION = Color(0.72, 0.14, 0.1, 0.85)
 const COLOR_BLUE_FACTION = Color(0.15, 0.3, 0.7, 0.85)
 const COLOR_CHAOS_FACTION = Color(0.38, 0.36, 0.34, 0.92)

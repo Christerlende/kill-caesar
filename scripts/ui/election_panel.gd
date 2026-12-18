@@ -1,5 +1,6 @@
 extends PanelContainer
 
+const BoardArt = preload("res://scripts/ui/board_art.gd")
 const GameManager = preload("res://scripts/game/game_manager.gd")
 const SyncedContinueBar = preload("res://scripts/ui/synced_continue_bar.gd")
 
@@ -8,12 +9,11 @@ const SyncedContinueBar = preload("res://scripts/ui/synced_continue_bar.gd")
 # Middle: voting cards
 # Bottom: election result + continue
 
-const COLOR_GOLD = Color(0.95, 0.82, 0.25, 1)
-const COLOR_CREAM = Color(0.95, 0.92, 0.85, 1)
+const COLOR_GOLD = Color("812916")
+const COLOR_CREAM = Color("392215")
 const COLOR_RED = Color(0.85, 0.15, 0.1, 1)
-const COLOR_GREEN = Color(0.2, 0.8, 0.25, 1)
-const COLOR_DIM = Color(0.6, 0.55, 0.45, 0.7)
-const COLOR_DARK_BG = Color(0.08, 0.04, 0.03, 0.85)
+const COLOR_GREEN = Color("145736")
+const COLOR_DIM = Color("64402b")
 
 var game_manager = null
 
@@ -34,15 +34,14 @@ var _instruction_label: Label
 var _nominee_btn_container: VBoxContainer
 ## Offline: use game_manager.hotseat_viewer_seat (shared with policy secrecy UI).
 var _hotseat_ai_nominate_attempted: bool = false
-var _last_nominee_button_key: String = ""
 var _last_device_row_key: String = ""
+var _ballot_seat := -1
 var _voter_grid: HBoxContainer
 var _result_label: Label
 var _result_breakdown: Label
 var _synced_continue_bar: Node
 
 # state tracking
-var _last_nominee_index: int = -99
 var _last_vote_signature: String = ""
 var _last_phase: String = ""
 var _showing_result: bool = false
@@ -51,6 +50,7 @@ var _result_reveal_played: bool = false
 var _voting_reveal_played: bool = false
 
 func _ready():
+	add_theme_stylebox_override("panel", BoardArt.parchment(32))
 	clip_contents = true
 
 	var margin = MarginContainer.new()
@@ -72,17 +72,17 @@ func _ready():
 	_top_section = VBoxContainer.new()
 	_top_section.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_top_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_top_section.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_top_section.alignment = BoxContainer.ALIGNMENT_CENTER
 	_top_section.add_theme_constant_override("separation", 10)
 	root.add_child(_top_section)
 
-	_header_label = _make_label("SENATE ELECTION", 28, COLOR_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_header_label = _make_label("SENATE ELECTION", 40, COLOR_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_top_section.add_child(_header_label)
 
 	_consul_label = _make_label("Consul: —", 18, COLOR_CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	_top_section.add_child(_consul_label)
 
-	_nominee_label = _make_label("", 18, COLOR_CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	_nominee_label = _make_label("", 23, COLOR_CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	_nominee_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_nominee_label.custom_minimum_size = Vector2(520, 0)
 	_top_section.add_child(_nominee_label)
@@ -99,7 +99,7 @@ func _ready():
 	_middle_section = VBoxContainer.new()
 	_middle_section.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_middle_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_middle_section.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_middle_section.alignment = BoxContainer.ALIGNMENT_CENTER
 	_middle_section.add_theme_constant_override("separation", 0)
 	root.add_child(_middle_section)
 
@@ -122,11 +122,12 @@ func _ready():
 
 	# ── Separator 2 ──
 	_sep2 = HSeparator.new()
+	_sep2.visible = false
 	root.add_child(_sep2)
 
 	# ── Bottom Section: Result ──
 	_bottom_section = VBoxContainer.new()
-	_bottom_section.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_bottom_section.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_bottom_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bottom_section.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_bottom_section.add_theme_constant_override("separation", 0)
@@ -173,6 +174,8 @@ func _process(_delta):
 	if _showing_result:
 		_update_result(state)
 		return
+	_middle_section.visible = state.election_nominee_index >= 0
+	_sep1.visible = _middle_section.visible
 	_update_consul_info(state)
 	_update_nominee(state)
 	_update_voting(state)
@@ -188,9 +191,6 @@ func _update_nominee(state) -> void:
 		_middle_content.visible = false
 		_bottom_content.visible = false
 		_voting_reveal_played = false
-		if _last_nominee_index != -1:
-			_last_nominee_index = -1
-			_last_nominee_button_key = ""
 		if game_manager.is_online_game():
 			_clear_hotseat_device_row()
 		else:
@@ -201,20 +201,12 @@ func _update_nominee(state) -> void:
 					game_manager.auto_select_ai_nominee()
 			else:
 				_sync_hotseat_device_row(state)
-		_sync_nominee_choice_buttons(state)
 	else:
 		_clear_hotseat_device_row()
 		var nominee = state.players[state.election_nominee_index]
-		_nominee_label.text = "Nominated for co-consul: %s" % _player_name(nominee.player_id)
-		if _last_nominee_index < 0:
-			_clear_nominee_buttons()
-			_last_nominee_index = state.election_nominee_index
-		_last_nominee_button_key = ""
+		_nominee_label.text = "Elect %s as co-consul?" % _player_name(nominee.player_id)
 
-func _rebuild_nominee_buttons(state) -> void:
-	_sync_nominee_choice_buttons(state)
-
-func _may_show_nominee_buttons(state) -> bool:
+func can_nominate(state) -> bool:
 	if state.election_nominee_index >= 0:
 		return false
 	if state.players[state.current_consul_index].is_ai:
@@ -251,13 +243,13 @@ func _format_nomination_phase_message(state) -> String:
 		if holder < 0:
 			return "Consul: %s.\nEligible representatives: %s." % [consul_name, pool]
 		if holder == state.current_consul_index:
-			return "Consul %s — the floor is yours.\nName a co-consul from: %s." % [consul_name, pool]
+			return "Consul %s — the floor is yours.\nSelect a portrait to nominate one of these senators: %s." % [consul_name, pool]
 		return "Consul: %s.\nEligible: %s.\nThe Curia waits — only the consul nominates; you will vote when the ballot opens." % [consul_name, pool]
 
 	if holder < 0:
 		return "Consul: %s.\nEligible co-consuls: %s.\nWho holds the device? Touch your name below, then pass it to the consul." % [consul_name, pool]
 	if holder == state.current_consul_index:
-		return "Consul %s — the ivory seat speaks through you.\nEligible: %s.\nChoose a co-consul below." % [consul_name, pool]
+		return "Consul %s — the ivory seat speaks through you.\nEligible: %s.\nChoose a highlighted portrait on either side." % [consul_name, pool]
 	return "Consul: %s.\nEligible: %s.\nYou are seated as %s — hand the device to Consul %s so they may nominate." % [consul_name, pool, _player_name(holder), consul_name]
 
 func _sync_hotseat_device_row(state) -> void:
@@ -272,8 +264,8 @@ func _sync_hotseat_device_row(state) -> void:
 	var row_key: String = "|".join(key_parts) + "@" + str(game_manager.hotseat_viewer_seat if game_manager else -1)
 	if row_key == _last_device_row_key and _nominee_btn_container.get_node_or_null("HotseatDeviceHolderRow"):
 		return
-	_last_device_row_key = row_key
 	_clear_hotseat_device_row()
+	_last_device_row_key = row_key
 
 	var row = HBoxContainer.new()
 	row.name = "HotseatDeviceHolderRow"
@@ -291,6 +283,9 @@ func _sync_hotseat_device_row(state) -> void:
 			continue
 		var b = Button.new()
 		b.text = _player_name(i)
+		b.clip_text = true
+		b.custom_minimum_size.x = 104
+		b.tooltip_text = b.text
 		if i == (game_manager.hotseat_viewer_seat if game_manager else -1):
 			b.modulate = Color(1.1, 1.05, 0.85, 1)
 		b.pressed.connect(_on_hotseat_device_seat_pressed.bind(i))
@@ -302,52 +297,13 @@ func _on_hotseat_device_seat_pressed(seat: int) -> void:
 	if game_manager:
 		game_manager.hotseat_viewer_seat = seat
 	_last_device_row_key = ""
-	_last_nominee_button_key = ""
 
 func _clear_hotseat_device_row() -> void:
 	var row = _nominee_btn_container.get_node_or_null("HotseatDeviceHolderRow")
 	if row:
+		_nominee_btn_container.remove_child(row)
 		row.queue_free()
 	_last_device_row_key = ""
-
-func _sync_nominee_choice_buttons(state) -> void:
-	if state.election_nominee_index >= 0:
-		return
-	var candidates: Array = game_manager.get_nominee_candidates()
-	var cand_parts: Array = []
-	for idx in candidates:
-		cand_parts.append(str(idx))
-	var cand_sig: String = ",".join(cand_parts)
-	var key: String = "%s|%s|%s|%s" % [
-		str(state.current_consul_index),
-		str(_effective_device_seat()),
-		str(_may_show_nominee_buttons(state)),
-		cand_sig,
-	]
-	if key == _last_nominee_button_key:
-		return
-	_last_nominee_button_key = key
-	_clear_nominee_buttons()
-	if not _may_show_nominee_buttons(state):
-		return
-	if candidates.size() == 0:
-		return
-	var btn_row = HBoxContainer.new()
-	btn_row.name = "NomineeBtnRow"
-	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_row.add_theme_constant_override("separation", 12)
-	for idx in candidates:
-		var player = state.players[idx]
-		var b = Button.new()
-		b.text = _player_name(player.player_id)
-		b.pressed.connect(_on_nominee_selected.bind(idx))
-		btn_row.add_child(b)
-	_nominee_btn_container.add_child(btn_row)
-
-func _clear_nominee_buttons() -> void:
-	var row = _nominee_btn_container.get_node_or_null("NomineeBtnRow")
-	if row:
-		row.queue_free()
 
 func _update_voting(state) -> void:
 	if state.election_nominee_index < 0:
@@ -377,9 +333,9 @@ func _update_voting(state) -> void:
 	var all_voted = game_manager.are_election_votes_complete()
 	var election_resolved = state.election_votes_yes.size() > 0 or state.election_votes_no.size() > 0
 
-	var voter_indices: Array = []
+	var local_seat := -1
 	if game_manager.is_online_game():
-		var local_seat: int = game_manager.get_local_seat()
+		local_seat = game_manager.get_local_seat()
 		if local_seat >= 0 and local_seat < state.players.size():
 			if state.players[local_seat].is_dead:
 				var dead_note = Label.new()
@@ -401,7 +357,6 @@ func _update_voting(state) -> void:
 				silence_note.custom_minimum_size = Vector2(400, 0)
 				_voter_grid.add_child(silence_note)
 				return
-			voter_indices.append(local_seat)
 		else:
 			var wait_label = Label.new()
 			wait_label.text = "Waiting for seat assignment…"
@@ -410,117 +365,65 @@ func _update_voting(state) -> void:
 			wait_label.add_theme_color_override("font_color", COLOR_DIM)
 			_voter_grid.add_child(wait_label)
 			return
-	else:
-		for player_id in range(state.players.size()):
-			voter_indices.append(player_id)
 
-	var player_count = max(1, voter_indices.size())
-	var row_gap = 10
-	var panel_inner_width = int(size.x) if size.x > 0 else 600
-	var usable_width = panel_inner_width - 64
-	var card_width = int(floor(float(usable_width - row_gap * (player_count - 1)) / float(player_count)))
-	card_width = clamp(card_width, 80, 200)
-	_voter_grid.add_theme_constant_override("separation", row_gap)
-
-	for player_id in voter_indices:
-		var player = state.players[player_id]
-		var vote_state = state.election_vote_inputs[player_id]
-
-		var card = PanelContainer.new()
-		var card_style = StyleBoxFlat.new()
-		card_style.bg_color = COLOR_DARK_BG
-		card_style.border_width_left = 1
-		card_style.border_width_top = 1
-		card_style.border_width_right = 1
-		card_style.border_width_bottom = 1
-		card_style.border_color = Color(0.5, 0.38, 0.12, 0.6)
-		card_style.corner_radius_top_left = 6
-		card_style.corner_radius_top_right = 6
-		card_style.corner_radius_bottom_left = 6
-		card_style.corner_radius_bottom_right = 6
-		card_style.content_margin_left = 10.0
-		card_style.content_margin_right = 10.0
-		card_style.content_margin_top = 8.0
-		card_style.content_margin_bottom = 8.0
-		card.add_theme_stylebox_override("panel", card_style)
-		card.custom_minimum_size = Vector2(card_width, 0)
-
-		var col = VBoxContainer.new()
-		col.add_theme_constant_override("separation", 6)
-		col.alignment = BoxContainer.ALIGNMENT_CENTER
-		card.add_child(col)
-
-		var name_row = HBoxContainer.new()
-		name_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		name_row.add_theme_constant_override("separation", 6)
-		col.add_child(name_row)
-
-		var name_label = Label.new()
-		if game_manager.is_online_game() and state.election_nominee_index >= 0:
-			var nominee_title: String = _player_name(state.election_nominee_index)
-			name_label.text = "Shall %s stand as co-consul beside the consul?" % nominee_title
-			name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			name_label.custom_minimum_size = Vector2(max(120, card_width - 16), 0)
+	var eligible: Array = []
+	var voted := 0
+	for i in range(state.players.size()):
+		if game_manager.is_player_election_vote_required(i):
+			eligible.append(i)
+			if state.election_vote_inputs[i] != -1:
+				voted += 1
+	_instruction_label.text = "%d of %d voted" % [voted, eligible.size()]
+	if not election_resolved and not eligible.is_empty():
+		var ballot := VBoxContainer.new()
+		ballot.add_theme_constant_override("separation", 14)
+		_voter_grid.add_child(ballot)
+		if game_manager.is_online_game():
+			_ballot_seat = local_seat
 		else:
-			name_label.text = _player_name(player.player_id)
-		name_label.add_theme_font_size_override("font_size", 16)
-		name_label.add_theme_color_override("font_color", COLOR_CREAM)
-		name_row.add_child(name_label)
-
-		if not player.is_dead and not game_manager.is_player_election_vote_required(player_id):
-			var sil = Label.new()
-			sil.text = "Silenced — cannot vote this round."
-			sil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			sil.add_theme_font_size_override("font_size", 15)
-			sil.add_theme_color_override("font_color", COLOR_DIM)
-			sil.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			col.add_child(sil)
-			_voter_grid.add_child(card)
-			continue
-
-		if vote_state != -1:
-			var check_icon = Label.new()
-			check_icon.text = "✓"
-			check_icon.add_theme_font_size_override("font_size", 18)
-			check_icon.add_theme_color_override("font_color", COLOR_GREEN)
-			name_row.add_child(check_icon)
-
-		if election_resolved:
-			var yes_cb = CheckBox.new()
-			yes_cb.text = "Yes"
-			yes_cb.disabled = true
-			yes_cb.button_pressed = (vote_state == 1)
-			if vote_state == 1:
-				yes_cb.add_theme_color_override("font_color", COLOR_GREEN)
-			col.add_child(yes_cb)
-
-			var no_cb = CheckBox.new()
-			no_cb.text = "No"
-			no_cb.disabled = true
-			no_cb.button_pressed = (vote_state == 0)
-			if vote_state == 0:
-				no_cb.add_theme_color_override("font_color", COLOR_RED)
-			col.add_child(no_cb)
-		else:
-			var vote_group = ButtonGroup.new()
-			vote_group.allow_unpress = false
-
-			var yes_cb = CheckBox.new()
-			yes_cb.text = "Yes"
-			yes_cb.button_pressed = (vote_state == 1)
-			yes_cb.button_group = vote_group
-			yes_cb.toggled.connect(_on_vote_toggled.bind(player_id, true))
-			col.add_child(yes_cb)
-
-			var no_cb = CheckBox.new()
-			no_cb.text = "No"
-			no_cb.button_pressed = (vote_state == 0)
-			no_cb.button_group = vote_group
-			no_cb.toggled.connect(_on_vote_toggled.bind(player_id, false))
-			col.add_child(no_cb)
-
-		_voter_grid.add_child(card)
+			if not eligible.has(_ballot_seat):
+				_ballot_seat = eligible[0]
+				for i in eligible:
+					if state.election_vote_inputs[i] == -1:
+						_ballot_seat = i
+						break
+			var seats := HBoxContainer.new()
+			seats.alignment = BoxContainer.ALIGNMENT_CENTER
+			ballot.add_child(seats)
+			for i in eligible:
+				var seat := Button.new()
+				seat.text = _player_name(i)
+				if i == _ballot_seat:
+					seat.modulate = Color(1.5, 1.4, 1.2)
+				seat.clip_text = true
+				seat.custom_minimum_size.x = 118
+				seat.tooltip_text = seat.text
+				seat.pressed.connect(_select_ballot.bind(i))
+				seats.add_child(seat)
+		var prompt := "Voting as %s" % _player_name(_ballot_seat)
+		if state.election_vote_inputs[_ballot_seat] != -1:
+			prompt += "  /  Vote recorded"
+		var voter := _make_label(prompt, 21, COLOR_CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+		ballot.add_child(voter)
+		var choices := HBoxContainer.new()
+		choices.alignment = BoxContainer.ALIGNMENT_CENTER
+		choices.add_theme_constant_override("separation", 24)
+		ballot.add_child(choices)
+		for yes in [true, false]:
+			var choice := Button.new()
+			choice.text = "YES" if yes else "NO"
+			choice.custom_minimum_size = Vector2(242, 76)
+			choice.add_theme_font_size_override("font_size", 30)
+			var enamel := get_theme_stylebox("normal", "Button").duplicate() as StyleBoxFlat
+			enamel.bg_color = Color("114a34") if yes else Color("821e17")
+			enamel.set_border_width_all(3)
+			choice.add_theme_stylebox_override("normal", enamel)
+			var highlight := enamel.duplicate() as StyleBoxFlat
+			highlight.bg_color = enamel.bg_color.lightened(0.12)
+			highlight.border_color = Color("ffce69")
+			choice.add_theme_stylebox_override("hover", highlight)
+			choice.pressed.connect(_cast_ballot.bind(_ballot_seat, yes))
+			choices.add_child(choice)
 
 	var ready_to_tally: bool = all_humans_voted if game_manager.is_online_game() else all_voted
 	if ready_to_tally and not election_resolved and not _auto_resolve_queued and not _showing_result:
@@ -588,9 +491,7 @@ func _enter_election_result_overlay() -> void:
 
 func _show_auto_election_result(state) -> void:
 	_showing_result = true
-	_clear_nominee_buttons()
 	_clear_hotseat_device_row()
-	_last_nominee_index = state.election_nominee_index
 	_middle_content.visible = false
 	_bottom_content.visible = true
 	_last_vote_signature = ""
@@ -598,7 +499,7 @@ func _show_auto_election_result(state) -> void:
 	_play_result_reveal_animation()
 
 func reset_panel() -> void:
-	_last_nominee_index = -99
+	_ballot_seat = -1
 	_last_vote_signature = ""
 	_last_phase = ""
 	_showing_result = false
@@ -606,7 +507,6 @@ func reset_panel() -> void:
 	_result_reveal_played = false
 	_voting_reveal_played = false
 	_hotseat_ai_nominate_attempted = false
-	_last_nominee_button_key = ""
 	_last_device_row_key = ""
 	if _synced_continue_bar and _synced_continue_bar.has_method("reset_local_state"):
 		_synced_continue_bar.reset_local_state()
@@ -614,33 +514,35 @@ func reset_panel() -> void:
 	_middle_content.modulate = Color(1, 1, 1, 1)
 	_bottom_content.visible = false
 	_bottom_content.modulate = Color(1, 1, 1, 1)
-	_clear_nominee_buttons()
 	_clear_hotseat_device_row()
 	for child in _voter_grid.get_children():
 		child.queue_free()
 
 # --- callbacks ---
 
-func _on_nominee_selected(nominee_index: int) -> void:
+func nominate_from_board(nominee_index: int) -> void:
 	if _showing_result:
 		return
 	if game_manager and game_manager.state and _is_election_resolved(game_manager.state):
 		return
 	var st = game_manager.state
-	if st.election_nominee_index < 0 and not game_manager.is_online_game():
-		if not _may_show_nominee_buttons(st):
-			return
+	if st.game_phase != "election" or not can_nominate(st) or not game_manager.get_nominee_candidates().has(nominee_index):
+		return
 	if game_manager.is_online_game():
 		game_manager.rpc_select_nominee.rpc_id(1, nominee_index)
 	else:
 		game_manager.select_election_nominee(nominee_index)
 
-func _on_vote_toggled(is_on: bool, player_id: int, is_yes: bool) -> void:
-	if is_on:
-		if game_manager.is_online_game():
-			game_manager.rpc_submit_my_election_vote.rpc_id(1, is_yes)
-		else:
-			game_manager.set_election_vote(player_id, is_yes)
+func _select_ballot(seat: int) -> void:
+	_ballot_seat = seat
+	_last_vote_signature = ""
+
+func _cast_ballot(seat: int, yes: bool) -> void:
+	if game_manager.is_online_game():
+		game_manager.rpc_submit_my_election_vote.rpc_id(1, yes)
+	else:
+		game_manager.set_election_vote(seat, yes)
+		_select_ballot(-1)
 
 func _resolve_election_and_show_result() -> void:
 	_auto_resolve_queued = false
@@ -662,8 +564,8 @@ func _resolve_election_and_show_result() -> void:
 		return
 	if not game_manager.are_election_votes_complete():
 		return
-	game_manager.progress()
-	_enter_election_result_overlay()
+	if game_manager.resolve_election_tally_if_ready():
+		_enter_election_result_overlay()
 
 func _play_result_reveal_animation() -> void:
 	if not _bottom_content or _result_reveal_played:

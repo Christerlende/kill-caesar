@@ -316,7 +316,8 @@ func create_players():
 		var p = Player.new()
 		p.player_id = i
 		p.display_name = "Player %d" % (i + 1)
-		p.is_ai = true
+		# Hotseat has six human seats. setup_online_seats assigns bots to vacant seats.
+		p.is_ai = false
 		state.players.append(p)
 	_apply_queued_player_names()
 	assign_roles()
@@ -678,6 +679,8 @@ func _complete_successful_election(nominee: int) -> void:
 	co.co_consul_count += 1
 
 func start_policy_phase() -> void:
+	if not is_online_game():
+		hotseat_viewer_seat = -1
 	_policy_reveal_seq += 1
 	_policy_reveal_advance_pending = false
 	last_reveal_discarded_policies.clear()
@@ -742,6 +745,8 @@ func discard_policy_by_id(policy_id: int) -> bool:
 			_try_auto_ai_policy_discard()
 			return true
 		policy_discard_stage = "co_consul"
+		if not is_online_game():
+			hotseat_viewer_seat = -1
 		print("Consul discarded policy %d. Co-consul must discard next." % policy_id)
 	_try_auto_ai_policy_discard()
 	return true
@@ -815,6 +820,11 @@ func start_spending_phase() -> void:
 		state.spending_confirmed_players.append(state.players[i].is_dead or _is_player_spending_locked(i))
 	state.spending_input_player_index = -1
 	state.spending_stage = "input"
+	if not is_online_game():
+		hotseat_viewer_seat = -1
+		if not state.spending_confirmed_players.has(false):
+			resolve_spending_totals()
+			return
 	var pending_humans = 0
 	for i in range(state.players.size()):
 		if state.spending_confirmed_players[i]:
@@ -892,6 +902,8 @@ func set_spending_allocation(option_key: String, spend_amount: int) -> bool:
 		return false
 	if not set_spending_allocation_for_player(seat, option_key, spend_amount):
 		return false
+	if not is_online_game():
+		hotseat_viewer_seat = -1
 	if _is_authority() and state.spending_stage == "input":
 		auto_run_ai_spending_inputs()
 	return true
@@ -2353,7 +2365,10 @@ func is_local_player_turn_to_act() -> bool:
 func get_continue_actor_seat() -> int:
 	if is_online_game():
 		return get_local_seat()
-	return hotseat_viewer_seat
+	for player in state.players:
+		if not player.is_dead and not player.is_ai:
+			return player.player_id
+	return -1
 
 
 func _living_player_indices_continue() -> Array:
@@ -2391,6 +2406,9 @@ func open_continue_gate(kind: int) -> void:
 			state.continue_ready[i] = true
 	state.continue_deadline_msec = Time.get_ticks_msec() + int(CONTINUE_TIMEOUT_SEC * 1000.0)
 	_continue_gate_timer_seq += 1
+	if not is_online_game():
+		# One shared screen, one confirmation. Never time out during a handoff.
+		return
 	var seq: int = _continue_gate_timer_seq
 	var gid: int = state.continue_gate_id
 	var tree: SceneTree = get_tree()
@@ -2463,19 +2481,8 @@ func submit_continue_ready() -> void:
 	if is_online_game():
 		rpc_submit_continue_ready.rpc_id(1, gid)
 		return
-	if not _is_authority():
-		return
-	var seat: int = get_continue_actor_seat()
-	if seat < 0 or seat >= state.players.size():
-		return
-	if state.players[seat].is_dead:
-		return
-	if seat >= state.continue_ready.size() or state.continue_ready[seat]:
-		return
-	state.continue_ready[seat] = true
+	state.continue_ready.fill(true)
 	_try_complete_continue_gate()
-	if is_online_game():
-		broadcast_state()
 
 
 # ── State serialization ──────────────────────────────────────
